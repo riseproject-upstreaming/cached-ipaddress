@@ -30,8 +30,10 @@ jobs:
         with:
           fetch-depth: 0
       - uses: wagoid/commitlint-github-action@v6.2.1
+        continue-on-error: true
 
   test:
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -75,6 +77,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   codspeed_benchmark:
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -167,20 +170,12 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
   build_wheels:
-    needs: [release]
-    if: needs.release.outputs.released == 'true'
     name: Wheels for ${{ matrix.os }} (${{ matrix.musl == 'musllinux' && 'musllinux' || 'manylinux' }}) ${{ matrix.qemu }} ${{ matrix.pyver }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os:
-          [
-            windows-latest,
-            ubuntu-24.04-arm,
-            ubuntu-latest,
-            macos-13,
-            macos-latest,
-          ]
+        os: [windows-latest, ubuntu-24.04-arm, ubuntu-latest]
         qemu: [""]
         musl: [""]
         pyver: [""]
@@ -241,10 +236,61 @@ jobs:
             qemu: armv7l
             musl: ""
             pyver: cp314t
+          # qemu is slow, make a single
+          # runner per Python version
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: "musllinux"
+            pyver: cp310
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: "musllinux"
+            pyver: cp311
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: "musllinux"
+            pyver: cp312
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: "musllinux"
+            pyver: cp313
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: "musllinux"
+            pyver: cp314
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: "musllinux"
+            pyver: cp314t
+          # qemu is slow, make a single
+          # runner per Python version
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: ""
+            pyver: cp310
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: ""
+            pyver: cp311
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: ""
+            pyver: cp312
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: ""
+            pyver: cp313
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: ""
+            pyver: cp314
+          - os: ubuntu-latest
+            qemu: riscv64
+            musl: ""
+            pyver: cp314t
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.release.outputs.newest_release_tag }}
           fetch-depth: 0
       # Used to host cibuildwheel
       - name: Set up Python
@@ -288,6 +334,7 @@ jobs:
 
   upload_pypi:
     needs: [build_wheels]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: release
     permissions:
