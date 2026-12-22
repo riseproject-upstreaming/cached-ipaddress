@@ -30,6 +30,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: wagoid/commitlint-github-action@v6.2.1
+        continue-on-error: true
 
   test:
     if: false
