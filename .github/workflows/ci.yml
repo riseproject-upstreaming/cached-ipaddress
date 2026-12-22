@@ -169,8 +169,6 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
   build_wheels:
-    needs: [release]
-    if: needs.release.outputs.released == 'true'
     name: Wheels for ${{ matrix.os }} (${{ matrix.musl == 'musllinux' && 'musllinux' || 'manylinux' }}) ${{ matrix.qemu }} ${{ matrix.pyver }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -298,7 +296,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.release.outputs.newest_release_tag }}
           fetch-depth: 0
       # Used to host cibuildwheel
       - name: Set up Python
@@ -342,6 +339,7 @@ jobs:
 
   upload_pypi:
     needs: [build_wheels]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: release
     permissions:
